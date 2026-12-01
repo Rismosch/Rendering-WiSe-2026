@@ -12,9 +12,6 @@ Copyright (c) 2012 by Wenzel Jakob and Steve Marschner.
 
 NORI_NAMESPACE_BEGIN
 
-/**
-* \brief DirectLightIntegrator
-*/
 class MIPathIntegrator : public Integrator {
 public:
     MIPathIntegrator(const PropertyList &propList) {
@@ -23,53 +20,90 @@ public:
     }
 
     Color3f Li(const Scene *scene, Sampler *sampler,
-               const Ray3f &cameraRay) const {
-        // cached values between bounces
-        Ray3f ray = cameraRay;
-        Color3f radiance {0.0f};
-        Color3f throughput {1.0f};
+                const Ray3f &cameraRay) const {
 
-        // iterate bounces
+        Ray3f ray = cameraRay;
+        Color3f radiance(0.0f);
+        Color3f throughput(1.0f);
+
+        // Information about the previous BSDF sample, for MIS
+        float previousBSDFPdf = 0.0f;
+        bool previousWasDelta = true;
+        Point3f previousPosition;
+
         for (int i = 0; i < m_maxBounces; ++i) {
-            // 1. check if we hit something
+
             Intersection its;
             if (!scene->rayIntersect(ray, its)) {
-                // nothing hit! evaluate environment and stop bouncing
-                auto emitter = scene->getEnvironmentMap();
-                if (emitter) {
-                    radiance += throughput * emitter->eval(-ray.d);
-                }
+                // Environment contribution
+                const Emitter* env = scene->getEnvironmentMap();
+                if (env)
+                    radiance += throughput * env->eval(-ray.d);
 
                 break;
             }
 
-
-            // Sample emitter
-            EmitterQueryRecord eRec(its.p);
-            Color3f emittedRadianceLight = scene->sampleEmitterDirect(
-                eRec,
-                sampler->next2D()
-            );
-
             auto bsdf = its.mesh->getBSDF();
 
-            // evaluated only if direction sampled from Emitter hits an actual emitter
-            float pLightBSDF = 0.0f;
-            float pLightEmitter = 0.0f;
+            // 1. Evaluate emission if we hit an emitter
+            const Emitter* surfaceEmitter = its.mesh->getEmitter();
 
-            // check validity before accessing eRec
-            bool lightHitsEmitter = false;
+            if (surfaceEmitter) {
+                float emissionWeight = 1.0f;
+
+                // If we arrived here through a non-delta BSDF sample,
+                // compare its PDF against the emitter sampling PDF.
+                if (i > 0 && !previousWasDelta) {
+
+                    Vector3f displacement =
+                        previousPosition - its.p;
+
+                    float distance = displacement.norm();
+                    Vector3f ws_wi = displacement / distance;
+
+                    EmitterQueryRecord eRec(
+                        previousPosition,
+                        its.p,
+                        distance,
+                        ws_wi,
+                        its.toLocal(ws_wi),
+                        ESolidAngle,
+                        surfaceEmitter->idx
+                    );
+
+                    float pLight = scene->pdfEmitterDirect(eRec);
+
+                    emissionWeight =
+                        balanceHeuristic(previousBSDFPdf, pLight);
+                }
+
+                radiance += throughput * emissionWeight *
+                    surfaceEmitter->eval(its.toLocal(-ray.d));
+            }
+
+            // 2. Next-event estimation (sample a light)
+            EmitterQueryRecord eRec(its.p);
+
+            Color3f emittedRadianceLight =
+                scene->sampleEmitterDirect(eRec, sampler->next2D());
+
+            float weightLight = 0.0f;
+
             if (emittedRadianceLight.getLuminance() > 0.0f) {
 
-                const float cosineEmitter =
+                float cosineEmitter =
                     Frame::cosTheta(its.toLocal(-eRec.ws_wi));
 
-                const Ray3f shadowRay(
-                    its.p, -eRec.ws_wi,
-                    Epsilon, eRec.distance * (1 - Epsilon)
+                Ray3f shadowRay(
+                    its.p,
+                    -eRec.ws_wi,
+                    Epsilon,
+                    eRec.distance * (1 - Epsilon)
                 );
 
-                if (cosineEmitter > 0.0f && !scene->rayIntersect(shadowRay)) {
+                if (cosineEmitter > 0.0f &&
+                    !scene->rayIntersect(shadowRay)) {
+
                     BSDFQueryRecord bRec(
                         its.toLocal(-ray.d),
                         its.toLocal(-eRec.ws_wi),
@@ -77,125 +111,64 @@ public:
                         its.uv
                     );
 
-                    // only evaluate PDFs for continuous samples
+                    float pBSDF = 0.0f;
+                    float pLight = 0.0f;
+
                     if (eRec.measure != EDiscrete) {
-                        pLightBSDF = bsdf->pdf(bRec);
-                        pLightEmitter = scene->pdfEmitterDirect(eRec);
+                        pBSDF = bsdf->pdf(bRec);
+                        pLight = scene->pdfEmitterDirect(eRec);
+
+                        if (pLight + pBSDF > 0.0f)
+                            weightLight = balanceHeuristic(pLight, pBSDF);
+                    } else {
+                        weightLight = 1.0f;
                     }
 
                     emittedRadianceLight *=
                         bsdf->eval(bRec) * cosineEmitter;
 
-                    lightHitsEmitter = true;
+                    radiance += throughput * weightLight *
+                        emittedRadianceLight;
                 }
             }
 
-            // Sample BSDF
+            // 3. Sample the BSDF to continue the path
             BSDFQueryRecord bRecSample(
                 its.toLocal(-ray.d), its.uv
             );
 
-            Color3f emittedRadianceBSDF = bsdf->sample(
-                bRecSample, sampler->next2D()
-            );
+            Color3f bsdfWeight =
+                bsdf->sample(bRecSample, sampler->next2D());
 
-            // evaluated only if direction sampled from BSDF hits an emitter
-            float pBSDFBSDF = 0.0f;
-            float pBSDFLight = 0.0f;
+            if (bsdfWeight.isZero())
+                break;
 
-            // check validity before accessing bRecSample
-            bool bsdfHitsEmitter = false;
-            if (emittedRadianceBSDF.getLuminance() > 0.0f) {
+            // Store information for MIS when the next ray hits an emitter
+            previousPosition = its.p;
+            previousWasDelta = (bRecSample.measure == EDiscrete);
+            previousBSDFPdf = previousWasDelta
+                ? 0.0f
+                : bsdf->pdf(bRecSample);
 
-                const Ray3f bsdfRay(
-                    its.p, its.toWorld(bRecSample.wo)
-                );
+            // Update throughput for the continuation path
+            throughput *= bsdfWeight;
 
-                Intersection BSDFIts;
-                if (scene->rayIntersect(bsdfRay, BSDFIts)) {
-
-                    const Emitter* emitter = BSDFIts.mesh->getEmitter();
-
-                    if (emitter) {
-                        bsdfHitsEmitter = true;
-
-                        // The direction in which emitter emits light
-                        Vector3f displacement = its.p - BSDFIts.p;
-                        float distance = displacement.norm();
-                        Vector3f ws_wi = displacement / distance;
-
-                        // Only evaluate PDFs for continuous samples
-                        if (bRecSample.measure != EDiscrete) {
-
-                            pBSDFBSDF =
-                                its.mesh->getBSDF()->pdf(bRecSample);
-
-                            EmitterQueryRecord eRecBSDF(
-                                its.p,
-                                BSDFIts.p,
-                                distance,
-                                ws_wi,
-                                BSDFIts.toLocal(ws_wi),
-                                ESolidAngle,
-                                emitter->idx
-                            );
-
-                            pBSDFLight = scene->pdfEmitterDirect(eRecBSDF);
-                        }
-
-                        emittedRadianceBSDF *=
-                            emitter->eval(BSDFIts.toLocal(ws_wi));
-                    }
-                }
-            }
-
-            float weightLight = 0.0f;
-            float weightBSDF = 0.0f;
-
-            if (lightHitsEmitter) {
-                if (eRec.measure == EDiscrete) {
-                    weightLight = 1.0f;
-                } else if (pLightEmitter + pLightBSDF > 0.0f) {
-                    weightLight =
-                        balanceHeuristic(pLightEmitter, pLightBSDF);
-                }
-            }
-
-            if (bsdfHitsEmitter) {
-                if (bRecSample.measure == EDiscrete) {
-                    weightBSDF = 1.0f;
-                } else if (pBSDFBSDF + pBSDFLight > 0.0f) {
-                    weightBSDF =
-                        balanceHeuristic(pBSDFBSDF, pBSDFLight);
-                }
-            }
-
-            radiance += throughput * weightLight * emittedRadianceLight;
-            radiance += throughput * weightBSDF * emittedRadianceBSDF;
-
-            //const Emitter* emitter = its.mesh->getEmitter();
-            //if (emitter) {
-            //    radiance += throughput * emitter->eval(its.toLocal(-ray.d));
-            //}
-
-            throughput *= emittedRadianceBSDF;
-
-            // russian roulette!
+            // 4. Russian roulette
             if (i >= m_rrMinBounces) {
+
                 float p = std::min(0.95f, throughput.maxCoeff());
-                if (p <= 0.0f || sampler->next1D() > p) {
+
+                if (p <= 0.0f || sampler->next1D() > p)
                     break;
-                }
 
                 throughput /= p;
             }
 
-
-
-            // compute new ray
-            auto worldDirection = its.toWorld(bRecSample.wo);
+            // 5. Spawn the next ray
+            Vector3f worldDirection = its.toWorld(bRecSample.wo);
             worldDirection.normalize();
-            ray = Ray3f{its.p, worldDirection};
+
+            ray = Ray3f(its.p, worldDirection);
         }
 
         return radiance;
@@ -204,34 +177,18 @@ public:
     std::string toString() const {
         std::ostringstream oss;
         oss << "MIPathIntegrator[" << endl
-                << " maxBounces = " << m_maxBounces << endl
-                << " rrMinBounces = " << m_rrMinBounces << endl
+            << " maxBounces = " << m_maxBounces << endl
+            << " rrMinBounces = " << m_rrMinBounces << endl
             << "]";
         return oss.str();
     }
 
-
 private:
-    float uniformHeuristic(float p1, float p2) const {
-        if (p1 <= 0.0f)
-            return 0.0f;
-
-        return 1.0f / (1 + (p2 > 0.0f));
-    }
-
     float balanceHeuristic(float p1, float p2) const {
         float denominator = p1 + p2;
 
         return denominator > 0.0f
             ? p1 / denominator
-            : 0.0f;
-    }
-
-    float powerHeuristic(float p1, float p2) const {
-        float denominator = p1 * p1 + p2 * p2;
-
-        return denominator > 0.0f
-            ? p1 * p1 / denominator
             : 0.0f;
     }
 
