@@ -1,1 +1,14 @@
-TODO
+\section{Theory: Multiple Importance Sampling (40 Points)}
+\subsection{}
+Firstly, it must be true that $w_{1}(x)+w_{2}(x)=1$ for all $x\in \Omega$. Then, to ensure proper sampling, $w_{i}(x) = 0$ for every $x$ where $p_{i}(x)=0$
+\subsection{}
+The two main weighting heuristics for multiple importance sampling are the balance heuristic, and the power heuristic. The biggest argument against constant weighting is variance reduction. By taking a constant weight, half the result is taken by each of the two PDF's. If one of these has a high variance in $x$, the resulting variance will be very notable.
+\subsection{}
+Single-sample MIS uses a random sampling technique, while multi-sample MIS uses all techniques with different samples.
+\subsection{}
+\subsubsection{}
+\[I_{f}=\int_{-1}^{1}1\space dx=\left[x\right]_{-1}^{1}=2\]
+\[I_{g}=\int_{-1}^{1}\frac{3}{2}x^{2}\space dx=\frac{3}{2}\left[\frac{x^{3}}{3}\right]_{-1}^{1}=1\]
+\[I_{h}=\int^{1}_{-1}\sin(x)\space dx=[-\cos(x)]^{1}_{-1}=0\]
+\subsubsection{}
+
