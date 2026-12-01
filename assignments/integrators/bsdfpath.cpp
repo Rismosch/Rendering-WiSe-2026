@@ -87,13 +87,13 @@ public:
         std::ostringstream oss;
             oss << "BSDFPathIntegrator[" << endl
                 << " maxBounces = " << m_maxBounces << endl
+                << " rrMinBounces = " << m_rrMinBounces << endl
                 << "]";
         return oss.str();
     }
 private:
     int m_maxBounces;
     int m_rrMinBounces;
-    float m_termination_probability = 0.9f;
 };
 
 NORI_REGISTER_CLASS(BSDFPathIntegrator, "bsdfpath");

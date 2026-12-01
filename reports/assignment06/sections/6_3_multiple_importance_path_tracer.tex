@@ -1,1 +1,33 @@
+\begin{enumerate}
+
+\item % a
+Out implementation is in listing \ref{???} and the resulting images are in Figure \ref{fig:6a}.
+
+\item % b
 TODO
+
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/veach_mi-mipath.png}
+        \small Ours
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/veach_mi-mipath-512spp-ref.png}
+        \small Reference
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/6.3a_comparison.png}
+        \small Comparison
+    \end{minipage}
+    \caption{Our implementation looks mostly correct. The reflected light appears to bright. In the comparison, the lights appear black, as in we matched the colors perfectly. The light reflections are still visible though, indicating that our implementation is not perfect.}
+    \label{fig:6a}
+\end{figure}
