@@ -1,14 +1,83 @@
-\section{Theory: Multiple Importance Sampling (40 Points)}
-\subsection{}
+\begin{enumerate}
+
+\item % a)
 Firstly, it must be true that $w_{1}(x)+w_{2}(x)=1$ for all $x\in \Omega$. Then, to ensure proper sampling, $w_{i}(x) = 0$ for every $x$ where $p_{i}(x)=0$
-\subsection{}
+
+\item % b)
 The two main weighting heuristics for multiple importance sampling are the balance heuristic, and the power heuristic. The biggest argument against constant weighting is variance reduction. By taking a constant weight, half the result is taken by each of the two PDF's. If one of these has a high variance in $x$, the resulting variance will be very notable.
-\subsection{}
+
+\item % c)
 Single-sample MIS uses a random sampling technique, while multi-sample MIS uses all techniques with different samples.
-\subsection{}
-\subsubsection{}
-\[I_{f}=\int_{-1}^{1}1\space dx=\left[x\right]_{-1}^{1}=2\]
-\[I_{g}=\int_{-1}^{1}\frac{3}{2}x^{2}\space dx=\frac{3}{2}\left[\frac{x^{3}}{3}\right]_{-1}^{1}=1\]
-\[I_{h}=\int^{1}_{-1}\sin(x)\space dx=[-\cos(x)]^{1}_{-1}=0\]
-\subsubsection{}
+
+\item % d)
+
+\begin{enumerate}
+\renewcommand{\labelenumi}{(\roman{enumi})}
+
+\item % i)
+\begin{align}
+I_f &= \int_{-1}^1 1\,dx=\left[x\right]_{-1}^{1} = 2 \\
+I_g &= \int_{-1}^1 \frac{3}{2}x^2\,dx=\frac{3}{2}\left[\frac{x^3}{3}\right]_{-1}^{1} = 1 \\
+I_h &= \int_{-1}^1 \sin(x)\,dx=\left[-\cos(x)\right]_{-1}^{1} = 0 \\
+\end{align}
+
+\item % ii)
+
+Derive the cumulative distribution function (CDF):
+
+\begin{align}
+F_a(x) &= \int_{-1}^x \frac{3}{8}(t+1)^2,dt \\
+&= \frac{3}{8}\left[\frac{(t+1)^3}{3}\right]_{-1}^x \\
+&= \frac{1}{8}\left[(t+1)^3\right]_{-1}^x \\
+&= \frac{1}{8} \left((x+1)^3-((-1)+1)^3\right) \\
+&= \frac{(x+1)^3}{8}
+\end{align}
+
+Derive quantile function (inverse CDF):
+
+\begin{align}
+\xi &= \frac{(x+1)^3}{8} \\
+8 \xi &= (x+1)^3 \\
+\sqrt[3]{8 \xi} &= x + 1 \\
+\sqrt[3]{8 \xi} - 1 &= x \\
+2 \sqrt[3]{\xi} - 1 &= x
+\end{align}
+
+TODO code and result
+
+\item % iii)
+Derive the cumulative distribution function (CDF):
+
+\begin{align}
+F_b(x) &= \int_{-1}^x \frac{3}{8}(t-1)^2,dt \\
+&= \frac{3}{8}\left[\frac{(t-1)^3}{3}\right]_{-1}^x \\
+&= \frac{1}{8}\left[(t-1)^3\right]_{-1}^x \\
+&= \frac{1}{8} \left((x-1)^3-((-1)-1)^3\right) \\
+&= \frac{1}{8} \left((x-1)^3-(-2)^3\right) \\
+&= \frac{1}{8} \left((x-1)^3 + 8\right) \\
+&= \frac{(x-1)^3}{8} + 1
+\end{align}
+
+Derive quantile function (inverse CDF):
+
+\begin{align}
+\xi &= \frac{(x-1)^3}{8} + 1 \\
+\xi - 1 &= \frac{(x-1)^3}{8} \\
+8 \xi - 8 &= (x-1)^3 \\
+\sqrt[3]{8 \xi - 8} &= x-1 \\
+\sqrt[3]{8 \xi - 8} + 1 &= x \\
+2 \sqrt[3]{\xi - 1} + 1 &= x
+\end{align}
+
+TODO code and result
+
+\item % iv)
+Fourth
+
+\item % v)
+Fifth
+
+\end{enumerate}
+
+\end{enumerate}
 
