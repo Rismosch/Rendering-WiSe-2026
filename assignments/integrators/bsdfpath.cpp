@@ -55,20 +55,23 @@ public:
             BSDFQueryRecord bRec(wi, its.uv);
 
             // 4. sample wo and value from bsdf sampler
-            auto bsdf = its.mesh->getBSDF()->sample(bRec, sampler->next2D());
+            auto bsdf = its.mesh->getBSDF();
+            auto weight = bsdf->sample(bRec, sampler->next2D());
 
-            throughput *= bsdf;
+            if (weight.isZero()) {
+                break;
+            }
+
+            throughput *= weight;
 
             // russian roulette!
             if (i >= m_rrMinBounces) {
-                float P = 1.0 - m_termination_probability;
-                Color3f L_RR = radiance / P;
-                float y = L_RR.x() + L_RR.y() + L_RR.z();
-                if (y < P) {
-                    radiance /= P;
-                } else {
+                float p = std::min(0.95f, throughput.maxCoeff());
+                if (p <= 0.0f || sampler->next1D() > p) {
                     break;
                 }
+
+                throughput /= p;
             }
 
             // 5. compute new ray
