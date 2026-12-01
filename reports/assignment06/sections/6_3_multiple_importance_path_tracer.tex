@@ -1,10 +1,10 @@
 \begin{enumerate}
 
 \item % a
-Out implementation is in listing \ref{???} and the resulting images are in Figure \ref{fig:6a}.
+Our implementation is in listing \ref{???} and the resulting images are in Figure \ref{fig:6a}.
 
 \item % b
-TODO
+For this exercise, we only needed to change the xml files to use a different integrator. The changes are seen in Figure \ref{fig:dragon-code} and \ref{fig:sponza-code}. The results are seen in Figure \ref{fig:6bdragon} and \ref{fig:6bsponza}.
 
 \end{enumerate}
 
@@ -28,6 +28,68 @@ TODO
         {pictures/6.3a_comparison.png}
         \small Comparison
     \end{minipage}
-    \caption{Our implementation looks mostly correct. The reflected light appears to bright. In the comparison, the lights appear black, as in we matched the colors perfectly. The light reflections are still visible though, indicating that our implementation is not perfect.}
+    \caption{Our implementation looks mostly correct. The dark tint in the comparison tells us that we are very close to the actual colors of the reference}
     \label{fig:6a}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.96\textwidth]{pictures/dragon_code.png}
+    \caption{Changes to the dragon scene.}
+    \label{fig:dragon-code}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.96\textwidth]{pictures/sponza_code.png}
+    \caption{Changes to the sponza scene.}
+    \label{fig:sponza-code}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/dragon-bsdfpath.png}
+        \small \code{bsdfpath}
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/dragon-mipath.png}
+        \small \code{mipath}
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/6.3b_comparison_dragon.png}
+        \small Comparison
+    \end{minipage}
+    \caption{\code{scenes/ex05/dragon/dragon-bsdfpath.xml} rendered with original \code{bsdfpath} and new \code{mipath} integrators. The new \code{mipath} appears to greatly reduce the visual noise.}
+    \label{fig:6bdragon}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/sponza-textured-direct.png}
+        \small \code{direct}
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/sponza-textured-mipath.png}
+        \small \code{mipath}
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/6.3b_comparison_sponza.png}
+        \small Comparison
+    \end{minipage}
+    \caption{\code{scenes/ex01/sponza/sponza-textured-direct.xml} rendered with original \code{direct} and new \code{mipath} integrators. The new \code{mipath} integrator creates some global illumination, whereas \code{direct} created black shadows.}
+    \label{fig:6bsponza}
 \end{figure}
