@@ -1,7 +1,15 @@
 \begin{enumerate}
 
 \item % a
-Our implementation is in listing \ref{???} and the resulting images are in Figure \ref{fig:6a}.
+Our implementation is below. We moved a fex things around, but most notably we used the structure of our BSDF path tracer, but used Multiple Importance Sampling to compute the radiance at each bounce. In addition to the througput we need to cache the previous bsdf to properly compute the radiance. The resulting images are in Figure \ref{fig:6a}.
+
+\lstinputlisting[
+    language=C++,
+    firstline=25,
+    lastline=178,
+    firstnumber=25,
+    caption={Multiple Importance Sampling Path Integrator}
+]{../../assignments/integrators/mipath.cpp}
 
 \item % b
 For this exercise, we only needed to change the xml files to use a different integrator. The changes are seen in Figure \ref{fig:dragon-code} and \ref{fig:sponza-code}. The results are seen in Figure \ref{fig:6bdragon} and \ref{fig:6bsponza}.

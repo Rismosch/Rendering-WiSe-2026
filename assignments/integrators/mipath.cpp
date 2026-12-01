@@ -12,6 +12,9 @@ Copyright (c) 2012 by Wenzel Jakob and Steve Marschner.
 
 NORI_NAMESPACE_BEGIN
 
+/**
+ * \brief MiPathIntegrator
+ */
 class MIPathIntegrator : public Integrator {
 public:
     MIPathIntegrator(const PropertyList &propList) {

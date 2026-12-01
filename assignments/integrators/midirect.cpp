@@ -12,9 +12,6 @@
 
 NORI_NAMESPACE_BEGIN
 
-
-
-
 /**
  * \brief DirectLightIntegrator
  */
