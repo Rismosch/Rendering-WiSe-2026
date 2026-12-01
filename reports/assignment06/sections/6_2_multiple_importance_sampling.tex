@@ -1,0 +1,91 @@
+% \subsection{Multiple Importance Sampling}
+
+For this exercise, we implement a multiple importance sampling
+integrator for direct illumination, generating one sample
+from the BSDF and one from the light sampling distribution.
+For each valid sample, we evaluate both PDFs and compute the
+corresponding MIS weight.
+
+We also handle unsuccessful samples by checking their returned
+contribution before accessing the corresponding query records.
+When combining discrete and continuous sampling distributions,
+we assign a weight of one to the discrete sample, as described
+in the assignment.
+
+\lstinputlisting[
+    language=C++,
+    firstline=27,
+    lastline=175,
+    firstnumber=27,
+    caption={Multiple Importance Sampling Integrator}
+]{../../assignments/integrators/midirect.cpp}
+
+\lstinputlisting[
+    language=C++,
+    firstline=186,
+    lastline=207,
+    firstnumber=186,
+    caption={MIS Weighting Heuristics}
+]{../../assignments/integrators/midirect.cpp}
+
+Figure~\ref{fig:uniform-comparison} compares MIS with uniform
+weights to BSDF and direct light sampling. We can observe that
+uniform weighting retains noise patterns from both sampling
+techniques, as it does not take into consideration how well each distribution
+is suited to sampling a particular direction.
+
+Figure~\ref{fig:weights-comparison} compares the balance and
+power heuristics to the reference MIS rendering. We do not
+observe any noticeable visual difference between the two heuristics.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/veach_mi-bsdf-512spp-ref.png}
+        \small (a) BSDF Sampling
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/veach_mi-direct-512spp-ref.png}
+        \small (b) Light Sampling
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/veach_mi-midirect_uniform.png}
+        \small (c) MIS: Uniform Heuristic
+    \end{minipage}
+    \caption{Comparison of BSDF sampling, light sampling, and
+    MIS with the uniform heuristic. Noise patterns from both
+    sampling techniques remain visible in the MIS rendering.}
+    \label{fig:uniform-comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/veach_mi-midirect-512spp-ref.png}
+        \small (a) Reference MIS
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/veach_mi-midirect_balance.png}
+        \small (b) MIS: Balance Heuristic
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/veach_mi-midirect_power.png}
+        \small (c) MIS: Power Heuristic
+    \end{minipage}
+    \caption{Comparison of the reference rendering with the
+    balance and power heuristics. No noticeable visual difference
+    is observed between the two heuristics.}
+    \label{fig:weights-comparison}
+\end{figure}
