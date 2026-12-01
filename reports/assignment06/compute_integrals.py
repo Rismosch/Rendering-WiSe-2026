@@ -21,6 +21,11 @@ def q_a(xi):
 def q_b(xi):
     return 2 * np.cbrt(xi - 1) + 1
 
+# integrals
+f_f = lambda x: 1
+f_g = lambda x: 3/2 * x**2
+f_h = lambda x: np.sin(x)
+
 # random values
 xi_a = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
 xi_b = np.array([0.0, 0.2, 0.4, 0.6, 0.8])
@@ -94,10 +99,6 @@ def compute_integral(samples, f, pdf):
         sum += f(x) / pdf(x)
         
     return sum / N
-
-f_f = lambda x: 1
-f_g = lambda x: 3/2 * x**2
-f_h = lambda x: np.sin(x)
 
 print()
 print("ii)")
