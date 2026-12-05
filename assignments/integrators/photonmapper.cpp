@@ -45,13 +45,14 @@ public:
         if (m_photonRadius == 0.0f)
             m_photonRadius = scene->getBoundingBox().getExtents().norm() / 500.0f;
 
-        // Keep track of how many paths have we sampled from each emitter and normalize power
 
         // Trace bounc from point to point and at intersection store
         while (numPhotonsStored < m_photonCount){
             Ray3f ray;
             Color3f radiance = scene->sampleEmitterPhoton(ray, sampler.get());
             Color3f throughput {1.0f};
+            // Keep track of how many paths we have sampled.
+            // We will use this as a normalizer
             m_normalizingFactor += 1.0f ;
             // iterate bounces
             for (int i = 0; i < m_maxBounces; ++i) {
@@ -69,7 +70,7 @@ public:
                     numPhotonsStored += 1;
                 }
 
-                // Before storing or after storing? 
+                // Evaluate BSDF and update throughput
                 BSDFQueryRecord bRec(wi, its.uv);
                 auto bsdf = its.mesh->getBSDF()->sample(bRec, sampler->next2D());
                 throughput *= bsdf;
@@ -81,7 +82,6 @@ public:
             }
 
         }
-        
         /* Build the photon map */
         m_photonMap.build();
 
