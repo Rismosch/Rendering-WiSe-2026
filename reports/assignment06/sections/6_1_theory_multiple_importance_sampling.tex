@@ -1,1 +1,240 @@
-TODO
+\begin{enumerate}
+
+\item % a)
+Firstly, it must be true that $w_{1}(x)+w_{2}(x)=1$ for all $x\in \Omega$. Then, to ensure proper sampling, $w_{i}(x) = 0$ for every $x$ where $p_{i}(x)=0$
+
+\item % b)
+The two main weighting heuristics for multiple importance sampling are the balance heuristic, and the power heuristic. The biggest argument against constant weighting is variance reduction. By taking a constant weight, half the result is taken by each of the two PDF's. If one of these has a high variance in $x$, the resulting variance will be very notable.
+
+\item % c)
+Single-sample MIS uses a random sampling technique, while multi-sample MIS uses all techniques with different samples.
+
+\item % d)
+
+\begin{enumerate}
+\renewcommand{\labelenumi}{(\roman{enumi})}
+
+\item % i)
+\begin{align}
+I_f &= \int_{-1}^1 1\,dx=\left[x\right]_{-1}^{1} = 2 \\
+I_g &= \int_{-1}^1 \frac{3}{2}x^2\,dx=\frac{3}{2}\left[\frac{x^3}{3}\right]_{-1}^{1} = 1 \\
+I_h &= \int_{-1}^1 \sin(x)\,dx=\left[-\cos(x)\right]_{-1}^{1} = 0 \\
+\end{align}
+
+\item\label{item:ii} % ii)
+
+Derive the cumulative distribution function (CDF):
+
+\begin{align}
+F_a(x) &= \int_{-1}^x \frac{3}{8}(t+1)^2,dt \\
+&= \frac{3}{8}\left[\frac{(t+1)^3}{3}\right]_{-1}^x \\
+&= \frac{1}{8}\left[(t+1)^3\right]_{-1}^x \\
+&= \frac{1}{8} \left((x+1)^3-((-1)+1)^3\right) \\
+&= \frac{(x+1)^3}{8}
+\end{align}
+
+Derive Quantile function (inverse CDF):
+
+\begin{align}
+\xi &= \frac{(x+1)^3}{8} \\
+8 \xi &= (x+1)^3 \\
+\sqrt[3]{8 \xi} &= x + 1 \\
+\sqrt[3]{8 \xi} - 1 &= x \\
+2 \sqrt[3]{\xi} - 1 &= x
+\end{align}
+
+The plots of these functions are seen in Figure \ref{fig:ii-pdf-and-inverse}.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.43\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {plots/pdf_pa.png}
+    \end{minipage}
+    \begin{minipage}{0.43\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {plots/quantile_pa.png}
+    \end{minipage}
+    \caption{Plotted PDF and Quantile function for $p_a(x)$}
+    \label{fig:ii-pdf-and-inverse}
+\end{figure}
+
+The python implemention of the PDF and Quantile functions for $p_a(x)$ are found in listing \ref{lst:p-a}.
+
+\begin{lstlisting}[caption={PDF and inverse of $p_a(x)$},label={lst:p-a}]
+def p_a(x):
+    return np.where((x >= -1) & (x <= 1), 3/8 * (x + 1)**2, 0.0)
+    
+def q_a(xi):
+    return 2 * np.cbrt(xi) - 1
+\end{lstlisting}
+
+To compute the integrals, we first define them as in listing \ref{lst:integrals}. We also make use of a simple helper function, found in listing \ref{lst:compute_integral}.
+
+\begin{lstlisting}[caption={The integrals to compute},label={lst:integrals}]
+f_f = lambda x: 1
+f_g = lambda x: 3/2 * x**2
+f_h = lambda x: np.sin(x)
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Helper function to compute the integral},label={lst:compute_integral}]
+def compute_integral(samples, f, pdf):
+    N = len(samples)
+    sum = 0
+    
+    for x in samples:
+        sum += f(x) / pdf(x)
+        
+    return sum / N
+\end{lstlisting}
+
+Now computing the integrals is as easy as passing them to the helper, as seen in listing \ref{lst:compute-ii}.
+
+\begin{lstlisting}[caption={Computing the integrals},label={lst:compute-ii}]
+I_f_a = compute_integral(q_a(xi_a), f_f, p_a)
+I_g_a = compute_integral(q_a(xi_a), f_g, p_a)
+I_h_a = compute_integral(q_a(xi_a), f_h, p_a)
+print(f"I_f = {I_f_a}")
+print(f"I_g = {I_g_a}")
+print(f"I_h = {I_h_a}")
+\end{lstlisting}
+
+With the \textit{random} values $\xi_a = \{0.1, 0.3, 0.5, 0.7, 0.9\}$ we find the following results:
+
+\begin{align}
+I_f &= 1.44021777648272 \\
+I_g &= 0.5042071677581839 \\
+I_h &= 0.4050569730174745
+\end{align}
+
+\item\label{item:iii} % iii)
+Derive the cumulative distribution function (CDF):
+
+\begin{align}
+F_b(x) &= \int_{-1}^x \frac{3}{8}(t-1)^2,dt \\
+&= \frac{3}{8}\left[\frac{(t-1)^3}{3}\right]_{-1}^x \\
+&= \frac{1}{8}\left[(t-1)^3\right]_{-1}^x \\
+&= \frac{1}{8} \left((x-1)^3-((-1)-1)^3\right) \\
+&= \frac{1}{8} \left((x-1)^3-(-2)^3\right) \\
+&= \frac{1}{8} \left((x-1)^3 + 8\right) \\
+&= \frac{(x-1)^3}{8} + 1
+\end{align}
+
+Derive quantile function (inverse CDF):
+
+\begin{align}
+\xi &= \frac{(x-1)^3}{8} + 1 \\
+\xi - 1 &= \frac{(x-1)^3}{8} \\
+8 \xi - 8 &= (x-1)^3 \\
+\sqrt[3]{8 \xi - 8} &= x-1 \\
+\sqrt[3]{8 \xi - 8} + 1 &= x \\
+2 \sqrt[3]{\xi - 1} + 1 &= x
+\end{align}
+
+The plots of these functions are seen in Figure \ref{fig:iii-pdf-and-inverse}.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.43\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {plots/pdf_pb.png}
+    \end{minipage}
+    \begin{minipage}{0.43\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {plots/quantile_pb.png}
+    \end{minipage}
+    \caption{Plotted PDF and Quantile function for $p_b(x)$}
+    \label{fig:iii-pdf-and-inverse}
+\end{figure}
+
+The python implemention of the PDF and Quantile functions for $p_b(x)$ are found in listing \ref{lst:p-b}.
+
+\begin{lstlisting}[caption={PDF and inverse of $p_b(x)$},label={lst:p-b}]
+def p_b(x):
+    return np.where((x >= -1) & (x <= 1), 3/8 * (x - 1)**2, 0.0)
+    
+def q_b(xi):
+    return 2 * np.cbrt(xi - 1) + 1
+\end{lstlisting}
+
+To compute the integrals, reuse listings \ref{lst:integrals} and \ref{lst:compute_integral}, and simply pass different values, as seen in listing \ref{lst:compute-iii}.
+
+\begin{lstlisting}[caption={Computing the integrals},label={lst:compute-iii}]
+I_f_b = compute_integral(q_b(xi_b), f_f, p_b)
+I_g_b = compute_integral(q_b(xi_b), f_g, p_b)
+I_h_b = compute_integral(q_b(xi_b), f_h, p_b)
+print(f"I_f = {I_f_b}")
+print(f"I_g = {I_g_b}")
+print(f"I_h = {I_h_b}")
+\end{lstlisting}
+
+With the \textit{random} values $\xi_b = \{0.0, 0.2, 0.4, 0.6, 0.8\}$ we find the following results:
+
+\begin{align}
+I_f &= 1.1109535739696672 \\
+I_g &= 0.6024037997650769 \\
+I_h &= -0.525789210673804
+\end{align}
+
+\item % iv)
+Now, reusing the results in Items \ref{item:ii} and \ref{item:iii}, we can simply compute the mean like in listing \ref{lst:compute-iv}.
+
+\begin{lstlisting}[caption={Computing the integrals},label={lst:compute-iv}]
+print(f"I_f = {(I_f_a+I_f_b)/2}")
+print(f"I_g = {(I_g_a+I_g_b)/2}")
+print(f"I_h = {(I_h_a+I_h_b)/2}")
+\end{lstlisting}
+
+We get the following results:
+
+\begin{align}
+I_f &= 1.2755856752261936 \\
+I_g &= 0.5533054837616304 \\
+I_h &= -0.060366118828164755
+\end{align}
+
+\item % v)
+Multiple-Sample Importance Sampling requires a new computation method. It is implemented and used in listing \ref{lst:compute-v}.
+
+\begin{lstlisting}[caption={Computing the integrals},label={lst:compute-v}]
+def compute_integral_mi(f):
+    N_a = len(xi_a)
+    N_b = len(xi_b)
+    sum = 0
+    
+    for x in q_a(xi_a):
+        d = N_a * p_a(x) + N_b * p_b(x)
+        sum += f(x) / d
+    
+    for x in q_b(xi_b):
+        d = N_a * p_a(x) + N_b * p_b(x)
+        sum += f(x) / d
+    
+    return sum
+
+I_f_mi = compute_integral_mi(f_f)
+I_g_mi = compute_integral_mi(f_g)
+I_h_mi = compute_integral_mi(f_h)
+print(f"I_f = {I_f_mi}")
+print(f"I_g = {I_g_mi}")
+print(f"I_h = {I_h_mi}")
+\end{lstlisting}
+
+We get the results below:
+
+\begin{align}
+I_f &= 1.9574282818896205 \\
+I_g &= 1.063857577165569 \\
+I_h &= -0.08484241400665178
+\end{align}
+
+They are much closer to the analytical soltution. Thus Multiple-Sample Importance Sampling is a much better approximation for solving integrals than naive Monte-Carlo integration.
+
+\end{enumerate}
+
+\end{enumerate}
+

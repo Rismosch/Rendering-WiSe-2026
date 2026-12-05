@@ -35,6 +35,7 @@ compile_commands.json
 !reports/assignment*/common/unilogo.pdf
 !reports/assignment*/pictures/*.png
 !reports/assignment*/pictures/*.exr
+!reports/assignment*/plots/*.png
 
 # libre office temp files
 *.odp#

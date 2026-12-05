@@ -12,9 +12,6 @@
 
 NORI_NAMESPACE_BEGIN
 
-
-
-
 /**
  * \brief DirectLightIntegrator
  */
@@ -148,21 +145,23 @@ public:
         float weightLight = 0.0f;
         float weightBSDF = 0.0f;
 
-        if (lightHitsEmitter)
+        if (lightHitsEmitter) {
             if (eRec.measure == EDiscrete) {
                 weightLight = 1.0f;
-            } else if (pLightEmitter + pLightBSDF > 0.0f) { 
+            } else if (pLightEmitter + pLightBSDF > 0.0f) {
                 weightLight =
                     balanceHeuristic(pLightEmitter, pLightBSDF);
             }
+        }
 
-        if (bsdfHitsEmitter)
+        if (bsdfHitsEmitter) {
             if (bRecSample.measure == EDiscrete) {
                 weightBSDF = 1.0f;
-            } else if (pBSDFBSDF + pBSDFLight > 0.0f) { 
+            } else if (pBSDFBSDF + pBSDFLight > 0.0f) {
                 weightBSDF =
                     balanceHeuristic(pBSDFBSDF, pBSDFLight);
             }
+        }
 
         Li += weightLight * emittedRadianceLight;
         Li += weightBSDF * emittedRadianceBSDF;
