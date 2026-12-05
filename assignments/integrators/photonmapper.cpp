@@ -28,9 +28,11 @@ public:
         // path tracing parameters
         m_maxBounces   = props.getInteger("maxBounces", 10);
         m_rrMinBounces = props.getInteger("rrMinBounces", 3);
+        m_normalizingFactor = 1.0f;
     }
 
     void preprocess(const Scene *scene) override {
+        int numPhotonsStored = 0;
 
         /* Create a sample generator for the preprocess step */
         std::unique_ptr<Sampler> sampler =
@@ -43,34 +45,105 @@ public:
         if (m_photonRadius == 0.0f)
             m_photonRadius = scene->getBoundingBox().getExtents().norm() / 500.0f;
 
-        // TODO: Exercise 7.2: Implement the photon mapper
 
-        /* Dummy gathering step: just add a single photon */
-        m_photonMap.push_back(Photon(
-            Point3f(0, 0, 0),  // Position
-            Vector3f(0, 0, 1), // Direction
-            Color3f(1, 2, 3)   // Power
-        ));
+        // Trace bounc from point to point and at intersection store
+        while (numPhotonsStored < m_photonCount){
+            Ray3f ray;
+            Color3f radiance = scene->sampleEmitterPhoton(ray, sampler.get());
+            Color3f throughput {1.0f};
+            // Keep track of how many paths we have sampled.
+            // We will use this as a normalizer
+            m_normalizingFactor += 1.0f ;
+            // iterate bounces
+            for (int i = 0; i < m_maxBounces; ++i) {
+                Intersection its;
+                if (!scene->rayIntersect(ray, its)) continue;
+                
+                auto wi = its.toLocal(-ray.d);
 
+                if (its.mesh->getBSDF()->isDiffuse()){
+                    m_photonMap.push_back(Photon(
+                        its.p, 
+                        wi,
+                        radiance * throughput
+                    ));
+                    numPhotonsStored += 1;
+                }
+
+                // Evaluate BSDF and update throughput
+                BSDFQueryRecord bRec(wi, its.uv);
+                auto bsdf = its.mesh->getBSDF()->sample(bRec, sampler->next2D());
+                throughput *= bsdf;
+                
+                auto worldDirection = its.toWorld(bRec.wo);
+                worldDirection.normalize();
+                ray = Ray3f{its.p, worldDirection};
+
+            }
+
+        }
         /* Build the photon map */
         m_photonMap.build();
 
-        /* Now let's do a lookup to see if it worked */
-        std::vector<uint32_t> results;
-        m_photonMap.search(Point3f(0, 0, 0) /* lookup position */, m_photonRadius, results);
-
-        for (uint32_t i : results) {
-            const Photon &photon = m_photonMap[i];
-            cout << "Found photon!" << endl;
-            cout << " Position  : " << photon.getPosition().toString() << endl;
-            cout << " Power     : " << photon.getPower().toString() << endl;
-            cout << " Direction : " << photon.getDirection().toString() << endl;
-        }
     }
 
     Color3f Li(const Scene *scene, Sampler *sampler, const Ray3f &cameraRay) const override {
-        // TODO: Exercise 7.2: Implement the photon mapper
-        throw NoriException("PhotonMapper::Li() is not yet implemented!");
+        // cached values between bounces
+        Ray3f ray = cameraRay;
+        Color3f radiance {0.0f};
+        Color3f throughput {1.0f};
+
+        // iterate bounces
+        for (int i = 0; i < m_maxBounces; ++i) {
+            // 1. check if we hit something
+            Intersection its;
+            if (!scene->rayIntersect(ray, its)) {
+                // nothing hit! evaluate environment and stop bouncing
+                auto emitter = scene->getEnvironmentMap();
+                if (emitter) {
+                    radiance += throughput * emitter->eval(-ray.d);
+                }
+
+                break;
+            }
+
+            // 2. if emitter, evaluate and add to radiance
+            auto emitter = its.mesh->getEmitter();
+            if (emitter) {
+                radiance += throughput * emitter->eval(its.toLocal(-ray.d));
+            }
+
+             // 2.5. if we hit a diffuse surface, evaluate photon map and return
+            if (its.mesh->getBSDF()->isDiffuse()) {
+                /* Now let's do a lookup to see if it worked */
+                std::vector<uint32_t> results;
+                m_photonMap.search(its.p, m_photonRadius, results);
+                for (uint32_t i : results) {
+                    const Photon &photon = m_photonMap[i];
+                    BSDFQueryRecord bRecPhoton(its.toLocal(-ray.d), photon.getDirection(), ESolidAngle, its.uv);
+                    radiance += photon.getPower() *its.mesh->getBSDF()->eval(bRecPhoton) / (m_normalizingFactor * M_PI * m_photonRadius * m_photonRadius); 
+                }
+                break;
+            }
+
+            // 3. compute wi
+            auto wi = its.toLocal(-ray.d);
+
+            BSDFQueryRecord bRec(wi, its.uv);
+
+            // 4. sample wo and value from bsdf sampler
+            auto bsdf = its.mesh->getBSDF()->sample(bRec, sampler->next2D());
+
+            throughput *= bsdf;
+
+
+            // 5. compute new ray
+            auto worldDirection = its.toWorld(bRec.wo);
+            worldDirection.normalize();
+            ray = Ray3f{its.p, worldDirection};
+        }
+
+        return radiance;
     }
 
     std::string toString() const override {
@@ -90,6 +163,7 @@ private:
 
     int m_photonCount;
     float m_photonRadius;
+    float m_normalizingFactor;
     PhotonMap m_photonMap;
 };
 

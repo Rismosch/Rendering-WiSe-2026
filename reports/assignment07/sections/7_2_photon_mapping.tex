@@ -1,1 +1,104 @@
-TODO
+For this exercise, we implement a simple photon mapper integration. 
+In order to assemble a photon mapping algorithm we needed to follow these steps:
+\begin{enumerate}
+
+\item 
+We implement a way of sampling a photon for area emitters. Using parent mesh we sample first a location on the area light mesh and then we 
+sample a direction using previously implemented cosine-weighted hemishpere sampling method. Finally we compute the total power of area light.
+
+\lstinputlisting[
+    language=C++,
+    firstline=67,
+    lastline=89,
+    firstnumber=67,
+]{../../assignments/emitters/area.cpp}
+
+
+\item 
+Now, before we start ray tracing, we need to prepopulate our photon map with samples. For this we sample photons from emitters, 
+trace their path and store them if we hit a diffuse surface. We do this untill we have sufficient number of photon samples. We also store number of 
+photon samples we have spawned from emitters to normalise power later.
+
+\lstinputlisting[
+    language=C++,
+    firstline=34,
+    lastline=88,
+    firstnumber=34,
+]{../../assignments/integrators/photonmapper.cpp}
+
+
+\item 
+
+Inside PhotonMapper::Li() we are reusing bsdfpath tracing logic. Only change we introduce is if we hit a diffuse surface, we just evaluate
+photon map at that point and return computed radiance straight away.
+
+\lstinputlisting[
+    language=C++,
+    firstline=116,
+    lastline=127,
+    firstnumber=116,
+]{../../assignments/integrators/photonmapper.cpp}
+
+In our rendering images we can see how increasing number of phton helps with the quality of rendering:
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/CBox-Comparison.png}
+        \small (a) 1M photon CBox Comparison with reference picture.
+    \end{minipage}
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/clock-comparison.png}
+        \small (b) 3M photon Clock Comparison with reference picture.
+    \end{minipage}
+    \caption{Comparison of our results with reference picutes. We have mean error of 0.001 with CBox rendering and -0.016 with Clock}
+    \label{fig:photons-comparison-cbox}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/cbox-pmap-32768.png}
+        \small (a) CBox rendered with 32K photons.
+    \end{minipage}
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/cbox-pmap-1048576.png}
+        \small (b) 1M photons.
+    \end{minipage}
+    \caption{Comparison of Cbox renderings.}
+    \label{fig:photons-comparison-cbox}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/clocks-pmap-32768.png}
+        \small (a) Clocks rendering with only 32K photons.
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/clocks-pmap-1048576.png}
+        \small (b) Clocks rendering with 1M photons
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/clocks-pmap-33554432.png}
+        \small (c) Clocks rendering with 33M photons.
+    \end{minipage}
+    \caption{Comparison of scene rendering with different amount of photons.}
+    \label{fig:photons-comparison}
+\end{figure}
+
+\end{enumerate}

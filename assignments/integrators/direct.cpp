@@ -39,11 +39,11 @@ public:
 
         Color3f Li{0.0f};
 
-        //for (const auto& emitter : scene->getEmitters())
+        for (const auto& emitter : scene->getEmitters())
         {
             EmitterQueryRecord eRec(its.p);
-            //Color3f emittedRadiance = emitter->sampleDirect(eRec, sampler->next2D());
-            Color3f emittedRadiance = scene->sampleEmitterDirect(eRec, sampler->next2D());
+            Color3f emittedRadiance = emitter->sampleDirect(eRec, sampler->next2D());
+            // Color3f emittedRadiance = scene->sampleEmitterDirect(eRec, sampler->next2D());
             const float cosine = Frame::cosTheta(its.toLocal(-eRec.ws_wi));
 
             const Ray3f shadowRay(its.p, -eRec.ws_wi, Epsilon, eRec.distance*(1-Epsilon));

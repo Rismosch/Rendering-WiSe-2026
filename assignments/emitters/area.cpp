@@ -65,8 +65,27 @@ public:
     }
 
     Color3f samplePhoton(Ray3f &ray, Sampler* sampler) const override {
-        // TODO: Exercise 7.2 a): sample a photon ray
-        throw NoriException("AreaLight::samplePhoton() is not yet implemented!");
+        // cast to mesh
+        assert(m_Parent->getClassType() == m_Parent->EMesh);
+        auto mesh = static_cast<Mesh *>(m_Parent);
+        
+        // sample position
+        Point3f position;
+        Normal3f normal;
+        mesh->samplePosition(sampler->next2D(), position, normal);
+        Vector3f direction = Warp::squareToCosineHemisphere(sampler->next2D());
+
+
+        // Get a local frame to translate sampled direction in a world frame
+        Frame frame(normal);
+
+        ray.o = position;
+        ray.d = frame.toWorld(direction);
+        ray.update();
+        
+        // Compute the power of the entire emitter = A * L_e * PI
+        Color3f power = {mesh->totalSurfaceArea() * m_Radiance * M_PI};
+        return power;
     }
 
     std::string toString() const override {
