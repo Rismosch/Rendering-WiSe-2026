@@ -1,0 +1,57 @@
+\documentclass[a4paper]{common/rendering_solutions}
+\input{common/header}
+
+% sort packages alphabetically please
+\usepackage[backend=biber,style=numeric]{biblatex}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{placeins}
+\usepackage{svg}
+\usepackage{xcolor}
+% sort packages alphabetically please
+
+\lstset{
+    language=C++,
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{red!70!black},
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    frame=single,
+    tabsize=4,
+    captionpos=b
+}
+
+\addbibresource{references.bib}
+
+\Author{Giorgi Gogelashvili, Simon Sutoris, Erik Lahuerta}
+\Assignment{7}
+\Date{\today}
+
+\begin{document}
+
+\ExerciseHeader
+
+\Exercise{Theory: Photon Mapping}
+\input{sections/7_1_theory_photon_mapping.tex}
+
+\Exercise{Photon Mapping}
+\input{sections/7_2_photon_mapping.tex}
+
+\Exercise{Bonus: Russian Roulette and Multiple Importance Sampling}
+\input{sections/7_3_bonus_russian_roulette.tex}
+
+%===============================================================================
+% References
+%===============================================================================
+\FloatBarrier
+\printbibliography
+
+\end{document}
+

@@ -1,0 +1,40 @@
+\begin{enumerate}
+
+\item % a
+% How can we estimate the radiance in a scene through photon mapping?
+We can estimate the radiance in a scene by tracing light from the light source through the scene by random walks.
+% Which preprocessing steps are necessary and how does the density estimation work?
+This is done in two passes. First is the the light pass, in which photons are traced from light sources, bouncing off specular and diffuse surfaces. Photons on diffuse surfaces are stored in a kd-tree structure, the photon map. Second is the the rendering pass, in which camera rays are traced through the scene and stopped on the first diffuse hit. The photon map is used to estimate the illumination of that location.
+% Describe the individual terms of the density estimation formula and their geometric meaning.
+The estimated radiance is calculated by the following formula:
+
+\[
+L_r(x,\vec{\omega}) \approx \sum_{p=1}^N f_r(x, \vec{\omega}_p, \vec{\omega}) \frac{\Delta\Phi_p(x, \vec{\omega}_p)}{\Delta A}
+\]
+
+$L_r$ is the outgoing radiance from location $x$ in direction $\vec{\omega}$. $N$ is the number of nearby photons. $f_r$ is the BRDF of the location. $\vec{\omega}_p$ is the incomming direction and $\Delta\Phi_p$ the flux stored by photon $p$. $\Delta A$ is the surface area, usually given by a sphere with $\Delta A = \pi r^2$.
+
+\item % b
+% Which properties do you have to store per photon?
+For each photon, we require its flux and the direction it came from.
+% How can you prevent light from leaking through thin surfaces and around corners?
+To prevent light leaking through thing surfaces and around corners, we need additional imformation, like surface normals, object IDs, rays, etc.
+
+\item % c
+% How can we theoretically compute the correct image with photon mapping?
+With infinite photons we converge on the correct image.
+% Where does the error come from and why is it not practical to compute an unbiased result?
+But this is not practical. With a limited number of photons, the photon map has gaps and is thus biased. It blurs high frequency details.
+
+\item % d
+% What does final gathering do and what is the desired effect on the rendered image?
+Low frequency variation in the photon map often creates visual artifacts. To fix this, final gathering does not evaluate the radiance at location $x$. Instead, it introduces a level of indirection by using Monte Carlo integration of the hemisphere. The photon map is only used at the hit points.
+
+% What happens when we apply it on glossy surfaces with a narrow specular lobe?
+Naive photon mapping on a glossy surface with a narrow specular lobe results in black objects in the scene, since they don't diffuse and thus don't store photons. But with final gathering, reflections are now possible, proberly rendering glossy objects.
+
+\item % e
+% What is the difference in progressive photon mapping?
+% Which advantages and disadvantages do we get from using it?
+
+\end{enumerate}
