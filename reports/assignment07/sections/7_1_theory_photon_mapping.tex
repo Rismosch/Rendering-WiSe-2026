@@ -35,6 +35,8 @@ Naive photon mapping on a glossy surface with a narrow specular lobe results in 
 
 \item % e
 % What is the difference in progressive photon mapping?
+In progressive photon mapping is a multi-pass algorithm. The first pass is a ray tracing pass, followed by any number of photon tracing passes. With each pass, the search radus is reduced.
 % Which advantages and disadvantages do we get from using it?
+With this, a global photon map is not required. As such, one can theoretically trace an unlimited amount of photons in finite memory. However, without a global photon map, images are view dependant, as the photons must be computed for every new view. Also, the limiting factor is now storage space for the hit points for the camera rays. For glossy surfaces, a lot of hit points may be required. Also we get pixel aliasing.
 
 \end{enumerate}
