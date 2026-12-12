@@ -30,7 +30,16 @@ void PSSMLT::boxPerturbation(Sampler *sampler, float &value) {
 /// Perturb the sample value using a smooth mutation
 void PSSMLT::smoothPerturbation(Sampler *sampler, float &value) {
     // Exercise 8.3: Implement the smooth perturbation
-    throw NoriException("PSSMLT::smoothPerturbation() is not yet implemented!");
+    float u = sampler->next1D(); //Uniform [0,1)
+    float v_ = 0.0f, s1 = 1.0/1024.0, s2 = 1.0/64.0;
+    float delta_v = s2*exp(-log(s2/s1)*u);
+
+    if (u < 0.5f){v_ = value + delta_v;}
+    else {v_ = value - delta_v;}
+
+    if (v_ < 0.0f){v_ += 1.0f;}
+    else if (v_ > 1.0f){v_ -= 1.0f;}
+    //throw NoriException("PSSMLT::smoothPerturbation() is not yet implemented!");
 }
 
 /// Process the Markov Chain. Mutate for \param chainlength steps

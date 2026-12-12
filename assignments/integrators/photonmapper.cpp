@@ -75,6 +75,13 @@ public:
                 auto bsdf = its.mesh->getBSDF()->sample(bRec, sampler->next2D());
                 throughput *= bsdf;
                 
+                // Inside the bounce loop, after updating throughput:
+                if (i + 1 >= m_rrMinBounces) {
+                    float q = std::min(0.95f, throughput.maxCoeff());
+                    if (sampler->next1D() > q)break;              
+                    throughput /= q;     
+                }
+
                 auto worldDirection = its.toWorld(bRec.wo);
                 worldDirection.normalize();
                 ray = Ray3f{its.p, worldDirection};
