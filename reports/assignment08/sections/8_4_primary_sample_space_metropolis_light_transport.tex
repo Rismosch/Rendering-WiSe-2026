@@ -8,9 +8,9 @@ radiance along this ray.
 
 \lstinputlisting[
     language=C++,
-    firstline=113,
-    lastline=139,
-    firstnumber=113,
+    firstline=114,
+    lastline=126,
+    firstnumber=114,
 ]{../../assignments/mlt/pssmlt.cpp}
 
 Resulting images:
@@ -41,26 +41,20 @@ Resulting images:
 
 \begin{figure}[htbp]
     \centering
-    \begin{minipage}{0.32\textwidth}
+    \begin{minipage}{0.48\textwidth}
         \centering
         \includegraphics[width=\linewidth]
-        {pictures/clocks-pmap-32768.png}
-        \small (a) Clocks rendering with only 32K photons.
+        {pictures/pool-mipath-mlt-512.png}
+        \small (a) 512 sample example.
     \end{minipage}
-    \begin{minipage}{0.32\textwidth}
+    \begin{minipage}{0.48\textwidth}
         \centering
         \includegraphics[width=\linewidth]
-        {pictures/clocks-pmap-1048576.png}
-        \small (b) Clocks rendering with 1M photons
-    \end{minipage}
-    \begin{minipage}{0.32\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]
-        {pictures/clocks-pmap-33554432.png}
-        \small (c) Clocks rendering with 33M photons.
+        {pictures/pool-mipath-mlt-comparison.png}
+        \small (c) Comparison with the reference image.
     \end{minipage}
     \caption{Comparison of scene rendering with different amount of photons.}
     \label{fig:pool-comparison}
 \end{figure}
 
-We can see that initila few samples are more noisy and as we increase number of samples rendered image's quality increases greatly.
+We can see that initial few samples are more noisy and as we increase the number of samples rendered image's quality also increases.
