@@ -1,0 +1,60 @@
+\documentclass[a4paper]{common/rendering_solutions}
+\input{common/header}
+
+% sort packages alphabetically please
+\usepackage[backend=biber,style=numeric]{biblatex}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{placeins}
+\usepackage{svg}
+\usepackage{xcolor}
+% sort packages alphabetically please
+
+\lstset{
+    language=C++,
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{red!70!black},
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    frame=single,
+    tabsize=4,
+    captionpos=b
+}
+
+\addbibresource{references.bib}
+
+\Author{Giorgi Gogelashvili, Simon Sutoris, Erik Lahuerta}
+\Assignment{8}
+\Date{\today}
+
+\begin{document}
+
+\ExerciseHeader
+
+\Exercise{Theory: Metropolis Light Transport}
+\input{sections/8_1_theory_metropolis_light_transport.tex}
+
+\Exercise{Markov Chain Monte Carlo Basics}
+\input{sections/8_2_markov_chain_monte_carlo_basics.tex}
+
+\Exercise{Markov Chain Monte Carlo Improvements}
+\input{sections/8_3_markov_chain_monte_carlo_improvements}
+
+\Exercise{Primary Sample Space Metropolis Light Transport}
+\input{sections/8_4_primary_sample_space_metropolis_light_transport.tex}
+
+%===============================================================================
+% References
+%===============================================================================
+\FloatBarrier
+\printbibliography
+
+\end{document}
+
