@@ -10,8 +10,21 @@ NORI_NAMESPACE_BEGIN
 
 /// Perturb the sample value using a box mutation
 void PSSMLT::boxPerturbation(Sampler *sampler, float &value) {
-    // Exercise 8.2: Implement the box perturbation
-    throw NoriException("PSSMLT::boxPerturbation() is not yet implemented!");
+    const float v = value;
+    const float s = 1.0f / 60.0f;
+    const float xi = sampler->next1D();
+    const float dv = 2.0f * s * (xi - 0.5f);
+    float v_ = v + dv;
+
+    if (v_ < 0.0f) {
+        v_ += 1.0f;
+    }
+
+    if (v >= 1.0) {
+        v_ -= 1.0;
+    }
+
+    value = v_;
 }
 
 /// Perturb the sample value using a smooth mutation
