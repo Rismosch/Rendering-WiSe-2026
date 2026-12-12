@@ -11,7 +11,7 @@ NORI_NAMESPACE_BEGIN
 /// Perturb the sample value using a box mutation
 void PSSMLT::boxPerturbation(Sampler *sampler, float &value) {
     const float v = value;
-    const float s = 1.0f / 60.0f;
+    const float s = 1.0f / 64.0f;
     const float xi = sampler->next1D();
     const float dv = 2.0f * s * (xi - 0.5f);
     float v_ = v + dv;
@@ -65,7 +65,7 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
             curr_sample.y() * outputSize.y(),
         };
 
-        histogram.put(curr_pixel, 1);
+        histogram.put(curr_pixel, currentContribution);
 
         tentativeState.copySamples(currentState);
     }
@@ -73,10 +73,23 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
 
 /// Compute the contribution of a given Markov Chain state
 Color3f PSSMLT::computeContribution(const Scene *scene, Integrator *integrator, ReplaySampler &state) const {
-    //TODO: Exercise 8.4: Implement PSSMLT
+    const Camera* camera = scene->getCamera();
+    const Point2i outputSize = camera->getOutputSize();
 
-    // return the testpattern
-    return testpattern(state.getPixelSample());
+    auto samplePosition = state.getPixelSample();
+
+    Point2f pixel = {
+            samplePosition.x() * outputSize.x(),
+            samplePosition.y() * outputSize.y(),
+        };
+
+    auto aperatureSample = state.getApertureSample();
+    Ray3f ray;
+    Color3f sensorResponse = camera->sampleRay(ray, pixel, aperatureSample); 
+
+    sensorResponse *= integrator->Li(scene, &state, ray);
+
+    return sensorResponse;
 }
 
 NORI_NAMESPACE_END
