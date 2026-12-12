@@ -44,7 +44,6 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
     currentContribution = newChain(scene, integrator, currentState);
 
     for (int i = 0; i < m_chainlength; ++i) {
-        tentativeState.copySamples(currentState);
         tentativeContribution = perturbChainBox(scene, integrator, tentativeState);
 
         // add sample
@@ -57,32 +56,52 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
             1.0f,
             tent_contrib / curr_contrib
         );
-        const float b = estimateMeanBrightness(scene, integrator, sampler);
-        const float w_tent = b * a;
-        const float w_curr = b * (1.0 - a);
-
-        auto curr_sample = currentState.getPixelSample();
-        auto tent_sample = tentativeState.getPixelSample();
-
-        Point2f curr_pixel = {
-            curr_sample.x() * outputSize.x(),
-            curr_sample.y() * outputSize.y(),
-        };
-        Point2f tent_pixel = {
-            tent_sample.x() * outputSize.x(),
-            tent_sample.y() * outputSize.y(),
-        };
-        Color3f curr_color = currentContribution;
-        Color3f tent_color = tentativeContribution;
-
-        //histogram.put(tent_pixel, w_tent * tent_color / tent_contrib);
-        //histogram.put(curr_pixel, w_curr * curr_color / curr_contrib);
-        histogram.put(tent_pixel, w_tent * tent_color);
-        histogram.put(curr_pixel, w_curr * curr_color);
 
         if (sampler->next1D() < a) {
             currentState.copySamples(tentativeState);
+            currentContribution = tentativeContribution;
         }
+
+        auto sample = currentState.getPixelSample();
+
+        Point2f pixel = {
+            sample.x() * outputSize.x(),
+            sample.y() * outputSize.y(),
+        };
+
+        histogram.put(pixel, 1);
+
+
+        //const float a = std::min(
+        //    1.0f,
+        //    tent_contrib / curr_contrib
+        //);
+        //const float b = estimateMeanBrightness(scene, integrator, sampler);
+        //const float w_tent = b * a;
+        //const float w_curr = b * (1.0 - a);
+
+        //auto curr_sample = currentState.getPixelSample();
+        //auto tent_sample = tentativeState.getPixelSample();
+
+        //Point2f curr_pixel = {
+        //    curr_sample.x() * outputSize.x(),
+        //    curr_sample.y() * outputSize.y(),
+        //};
+        //Point2f tent_pixel = {
+        //    tent_sample.x() * outputSize.x(),
+        //    tent_sample.y() * outputSize.y(),
+        //};
+        //Color3f curr_color = currentContribution;
+        //Color3f tent_color = tentativeContribution;
+
+        ////histogram.put(tent_pixel, w_tent * tent_color / tent_contrib);
+        ////histogram.put(curr_pixel, w_curr * curr_color / curr_contrib);
+        //histogram.put(tent_pixel, w_tent * tent_color);
+        //histogram.put(curr_pixel, w_curr * curr_color);
+
+        //if (sampler->next1D() < a) {
+        //    currentState.copySamples(tentativeState);
+        //}
     }
 }
 
