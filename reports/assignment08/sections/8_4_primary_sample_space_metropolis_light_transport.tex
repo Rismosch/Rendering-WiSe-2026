@@ -1,1 +1,60 @@
-TODO
+For this exercise, we implement a contribution computation function for a 
+Markov chain in Primary Sample Space Metropolis Light Transport.
+To compute our contribution, we need to get a pixel sample from our state 
+and scale the sample up to the image size. Then, we get an aperture sample 
+and use these values to sample a ray.
+Using the ray and a given integrator object, we then compute the incident 
+radiance along this ray.
+
+\lstinputlisting[
+    language=C++,
+    firstline=114,
+    lastline=126,
+    firstnumber=114,
+]{../../assignments/mlt/pssmlt.cpp}
+
+Resulting images:
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/cbox-path-mlt-32.png}
+        \small (a) 32 samples.
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/cbox-path-mlt-1024.png}
+        \small (b) 1024 samples.
+    \end{minipage}
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/cbox-path-mlt-comparison.png}
+        \small (c) Comparison with the reference picture.
+    \end{minipage}
+    \caption{Comparison of scene rendering with different amount of photons.}
+    \label{fig:cbox-comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/pool-mipath-mlt-512.png}
+        \small (a) 512 sample example.
+    \end{minipage}
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {pictures/pool-mipath-mlt-comparison.png}
+        \small (c) Comparison with the reference image.
+    \end{minipage}
+    \caption{Comparison of scene rendering with different amount of photons.}
+    \label{fig:pool-comparison}
+\end{figure}
+
+We can see that initial few samples are more noisy and as we increase the number of samples rendered image's quality also increases.
