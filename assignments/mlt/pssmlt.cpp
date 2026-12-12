@@ -106,10 +106,23 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
 
 /// Compute the contribution of a given Markov Chain state
 Color3f PSSMLT::computeContribution(const Scene *scene, Integrator *integrator, ReplaySampler &state) const {
-    //TODO: Exercise 8.4: Implement PSSMLT
+    const Camera* camera = scene->getCamera();
+    const Point2i outputSize = camera->getOutputSize();
 
-    // return the testpattern
-    return testpattern(state.getPixelSample());
+    auto samplePosition = state.getPixelSample();
+
+    Point2f pixel = {
+            samplePosition.x() * outputSize.x(),
+            samplePosition.y() * outputSize.y(),
+        };
+
+    auto aperatureSample = state.getApertureSample();
+    Ray3f ray;
+    Color3f sensorResponse = camera->sampleRay(ray, pixel, aperatureSample); 
+    sensorResponse *= integrator->Li(scene, &state, ray);
+
+    std::cout << integrator->toString() << std::endl;
+    return sensorResponse;
 }
 
 NORI_NAMESPACE_END
