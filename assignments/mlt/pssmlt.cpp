@@ -97,8 +97,12 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
         };
 
         //histogram.put(curr_pixel, 1);
-        histogram.put(tent_pixel, a * t / t.mean());
-        histogram.put(curr_pixel, (1.0f - a) * c / c.mean());
+        if(t.mean() != 0.0f){
+            histogram.put(tent_pixel, a * t / t.mean());
+        }
+        if (c.mean() != 0.0f){
+            histogram.put(curr_pixel, (1.0f - a) * c / c.mean());
+        }
 
         tentativeState.copySamples(currentState);
     }
@@ -116,12 +120,12 @@ Color3f PSSMLT::computeContribution(const Scene *scene, Integrator *integrator, 
             samplePosition.y() * outputSize.y(),
         };
 
-    auto aperatureSample = state.getApertureSample();
+    auto apertureSample = state.getApertureSample();
     Ray3f ray;
-    Color3f sensorResponse = camera->sampleRay(ray, pixel, aperatureSample); 
+    Color3f sensorResponse = camera->sampleRay(ray, pixel, apertureSample); 
     sensorResponse *= integrator->Li(scene, &state, ray);
 
-    std::cout << integrator->toString() << std::endl;
+    //std::cout << integrator->toString() << std::endl;
     return sensorResponse;
 }
 
