@@ -1,1 +1,88 @@
-TODO
+\begin{enumerate}
+
+\item
+A Markov chain is a stochastic process with the advantage of having
+the Markov property. Transitions only depend on the current state;
+there is no history dependence:
+
+\[
+P(X_{n+1}\mid X_n,\ldots,X_0)
+= P(X_{n+1}\mid X_n).
+\]
+
+Additionally, under some mild conditions, the random walk eventually
+converges to the stationary distribution. 
+
+\item
+Ergodicity describes the ability to reach any state $X_i$ of the
+Markov chain from any other state $X_j$, potentially through some
+intermediate states. Additionally our chain should be aperiodic.
+
+In rendering, to ensure ergodicity periodically we need to sample a new path and compute
+mutations on it.
+
+\item
+In MCMC process we are doing a random walk. At each iteration, we choose a candidate
+next state based on our transition function, which already has
+ergodicity. We then move to the next state with the acceptance
+probability or stay in the same state with $1 - \text{acceptance probability}$.
+
+The goal of MCMC is to ensure that our stationary distribution is
+our desired distribution, i.e., $p(X_n) \propto f(X_n)$.
+To ensure this, we need detailed balance: the probability flow
+from one side is equal to that from the other side.
+
+\[
+T(X_{n+1}\mid X_n)\,a(X_{n+1}\mid X_n)
+= P(X_{n+1}\mid X_n)
+\]
+
+is the probability of transitioning from $X_n$ to $X_{n+1}$.
+
+\[
+P(X_n) \propto f(X_n).
+\]
+
+The probability
+
+\[
+P(X_n)\,P(X_{n+1}\mid X_n)
+\]
+
+should be equal to the probability of the reverse transition:
+
+\[
+P(X_{n+1})\,P(X_n\mid X_{n+1}).
+\]
+
+Therefore,
+
+\[
+\begin{aligned}
+&f(X_n)\,T(X_{n+1}\mid X_n)\,a(X_{n+1}\mid X_n)\\
+={}&f(X_{n+1})\,T(X_n\mid X_{n+1})\,a(X_n\mid X_{n+1}).
+\end{aligned}
+\]
+
+We need the concept of detailed balance in order to obtain the
+desired distribution.
+
+\[
+a(X_{n+1}\mid X_n)
+=
+\min\left(
+    1,
+    \frac{
+        f(X_{n+1})\,T(X_n\mid X_{n+1})
+    }{
+        f(X_n)\,T(X_{n+1}\mid X_n)
+    }
+\right).
+\]
+
+\item
+If the ergodicity and detailed balance properties are satisfied,
+then $P(X_n) \propto f(X_n)$ is the stationary distribution of
+our chain.
+
+\end{enumerate}

@@ -56,7 +56,6 @@ void PSSMLT::smoothPerturbation(Sampler *sampler, float &value) {
 
     value = v_;
 }
-
 /// Process the Markov Chain. Mutate for \param chainlength steps
 void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Sampler* sampler, HistogramImage &histogram) {
     const Point2i outputSize = scene->getCamera()->getOutputSize();
