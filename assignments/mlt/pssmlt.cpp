@@ -10,8 +10,21 @@ NORI_NAMESPACE_BEGIN
 
 /// Perturb the sample value using a box mutation
 void PSSMLT::boxPerturbation(Sampler *sampler, float &value) {
-    // Exercise 8.2: Implement the box perturbation
-    throw NoriException("PSSMLT::boxPerturbation() is not yet implemented!");
+    const float v = value;
+    const float s = 1.0f / 60.0f;
+    const float xi = sampler->next1D();
+    const float dv = 2.0f * s * (xi - 0.5f);
+    float v_ = v + dv;
+
+    if (v_ < 0.0f) {
+        v_ += 1.0f;
+    }
+
+    if (v >= 1.0) {
+        v_ -= 1.0;
+    }
+
+    value = v_;
 }
 
 /// Perturb the sample value using a smooth mutation
@@ -19,20 +32,43 @@ void PSSMLT::smoothPerturbation(Sampler *sampler, float &value) {
     // Exercise 8.3: Implement the smooth perturbation
     throw NoriException("PSSMLT::smoothPerturbation() is not yet implemented!");
 }
-
 /// Process the Markov Chain. Mutate for \param chainlength steps
 void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Sampler* sampler, HistogramImage &histogram) {
-    // TODO: Exercise 8.2, 8.3: Implement the Markov Chain
-
     const Point2i outputSize = scene->getCamera()->getOutputSize();
 
     /// Current and tentative MCMC states
     ReplaySampler currentState(sampler), tentativeState(sampler);
     Color3f currentContribution, tentativeContribution;
 
-    throw NoriException("PSSMLT::processMarkovChain() is not yet implemented!");
-    // silence unused variable warning
-    (void) outputSize;
+    currentContribution = newChain(scene, integrator, currentState);
+
+    for (int i = 0; i < m_chainlength; ++i) {
+        tentativeContribution = perturbChainBox(scene, integrator, tentativeState);
+
+        auto curr_contrib = currentContribution.mean();
+        auto tent_contrib = tentativeContribution.mean();
+
+        const float a = std::min(
+            1.0f,
+            tent_contrib / curr_contrib
+        );        
+
+        if (sampler->next1D() < a) {
+            currentState.copySamples(tentativeState);
+            currentContribution = tentativeContribution;
+        }
+        
+        auto curr_sample = currentState.getPixelSample();
+
+        Point2f curr_pixel = {
+            curr_sample.x() * outputSize.x(),
+            curr_sample.y() * outputSize.y(),
+        };
+
+        histogram.put(curr_pixel, 1);
+
+        tentativeState.copySamples(currentState);
+    }
 }
 
 /// Compute the contribution of a given Markov Chain state
