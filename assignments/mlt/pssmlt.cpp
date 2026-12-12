@@ -97,8 +97,13 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
         };
 
         //histogram.put(curr_pixel, 1);
-        histogram.put(tent_pixel, a * t / t.mean());
-        histogram.put(curr_pixel, (1.0f - a) * c / c.mean());
+        if (t.mean() > 0.0f) {
+            histogram.put(tent_pixel, a * t / t.mean());
+        }
+
+        if (c.mean() > 0.0f) {
+            histogram.put(curr_pixel, (1.0f - a) * c / c.mean());
+        }
 
         tentativeState.copySamples(currentState);
     }
@@ -107,22 +112,21 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
 /// Compute the contribution of a given Markov Chain state
 Color3f PSSMLT::computeContribution(const Scene *scene, Integrator *integrator, ReplaySampler &state) const {
     const Camera* camera = scene->getCamera();
+    auto samplePosition = state.getPixelSample();
     const Point2i outputSize = camera->getOutputSize();
 
-    auto samplePosition = state.getPixelSample();
-
-    Point2f pixel = {
-            samplePosition.x() * outputSize.x(),
-            samplePosition.y() * outputSize.y(),
-        };
-
+    Point2f pixelSample = {
+        samplePosition.x() * outputSize.x(),
+        samplePosition.y() * outputSize.y(),
+    };
     auto aperatureSample = state.getApertureSample();
-    Ray3f ray;
-    Color3f sensorResponse = camera->sampleRay(ray, pixel, aperatureSample); 
-    sensorResponse *= integrator->Li(scene, &state, ray);
 
-    std::cout << integrator->toString() << std::endl;
-    return sensorResponse;
+    Ray3f ray;
+    Color3f value = camera->sampleRay(ray, pixelSample, aperatureSample);
+    value *= integrator->Li(scene, &state, ray);
+
+    //std::cout << integrator->toString() << std::endl;
+    return value;
 }
 
 NORI_NAMESPACE_END
