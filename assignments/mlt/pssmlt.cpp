@@ -22,17 +22,41 @@ void PSSMLT::smoothPerturbation(Sampler *sampler, float &value) {
 
 /// Process the Markov Chain. Mutate for \param chainlength steps
 void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Sampler* sampler, HistogramImage &histogram) {
-    // TODO: Exercise 8.2, 8.3: Implement the Markov Chain
-
     const Point2i outputSize = scene->getCamera()->getOutputSize();
 
     /// Current and tentative MCMC states
     ReplaySampler currentState(sampler), tentativeState(sampler);
     Color3f currentContribution, tentativeContribution;
 
-    throw NoriException("PSSMLT::processMarkovChain() is not yet implemented!");
-    // silence unused variable warning
-    (void) outputSize;
+    currentContribution = newChain(scene, integrator, currentState);
+
+    for (int i = 0; i < m_chainlength; ++i) {
+        tentativeContribution = perturbChainBox(scene, integrator, tentativeState);
+
+        auto curr_contrib = currentContribution.mean();
+        auto tent_contrib = tentativeContribution.mean();
+
+        const float a = std::min(
+            1.0f,
+            tent_contrib / curr_contrib
+        );        
+
+        if (sampler->next1D() < a) {
+            currentState.copySamples(tentativeState);
+            currentContribution = tentativeContribution;
+        }
+        
+        auto curr_sample = currentState.getPixelSample();
+
+        Point2f curr_pixel = {
+            curr_sample.x() * outputSize.x(),
+            curr_sample.y() * outputSize.y(),
+        };
+
+        histogram.put(curr_pixel, 1);
+
+        tentativeState.copySamples(currentState);
+    }
 }
 
 /// Compute the contribution of a given Markov Chain state
