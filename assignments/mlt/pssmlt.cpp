@@ -56,6 +56,7 @@ void PSSMLT::smoothPerturbation(Sampler *sampler, float &value) {
 
     value = v_;
 }
+
 /// Process the Markov Chain. Mutate for \param chainlength steps
 void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Sampler* sampler, HistogramImage &histogram) {
     const Point2i outputSize = scene->getCamera()->getOutputSize();
@@ -111,6 +112,7 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
 
 /// Compute the contribution of a given Markov Chain state
 Color3f PSSMLT::computeContribution(const Scene *scene, Integrator *integrator, ReplaySampler &state) const {
+    return testpattern(state.getPixelSample());
     const Camera* camera = scene->getCamera();
     auto samplePosition = state.getPixelSample();
     const Point2i outputSize = camera->getOutputSize();
