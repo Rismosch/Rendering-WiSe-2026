@@ -1,1 +1,107 @@
-TODO
+\begin{enumerate}
+
+\item % a)
+
+Below is our box pertubation implementation:
+
+\begin{lstlisting}
+/// Perturb the sample value using a box mutation
+void PSSMLT::boxPerturbation(Sampler *sampler, float &value) {
+    const float v = value;
+    const float s = 1.0f / 64.0f;
+    const float xi = sampler->next1D();
+    const float dv = 2.0f * s * (xi - 0.5f);
+    float v_ = v + dv;
+
+    if (v_ < 0.0f) {
+        v_ += 1.0f;
+    }
+
+    if (v >= 1.0) {
+        v_ -= 1.0;
+    }
+
+    value = v_;
+}
+\end{lstlisting}
+
+We first declare \code{v} and \code{s} to use the same labels as the formula. We get a random number \code{xi} from the \code{sampler} and then compute $\Delta v$ stored in \code{dv} and $v'$ stored in \code{v\_}. With the following \code{if} statements we modulo $v'$ back into the $[0,1)$ range. Finally we assign \code{value}, to return the perturbed value.
+
+\item % b)
+
+Below is our implementation for processing a single Markov Chain:
+
+\begin{lstlisting}
+/// Process the Markov Chain. Mutate for \param chainlength steps
+void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Sampler* sampler, HistogramImage &histogram) {
+    const Point2i outputSize = scene->getCamera()->getOutputSize();
+
+    /// Current and tentative MCMC states
+    ReplaySampler currentState(sampler), tentativeState(sampler);
+    Color3f currentContribution, tentativeContribution;
+
+    currentContribution = newChain(scene, integrator, currentState);
+
+    for (int i = 0; i < m_chainlength; ++i) {
+        if (sampler->next1D() < m_newChain) {
+            tentativeContribution = newChain(scene, integrator, tentativeState);
+        } else {
+            tentativeContribution = perturbChainBox(scene, integrator, tentativeState);
+        }
+
+        auto c = currentContribution;
+        auto t = tentativeContribution;
+
+        const float a = std::min(1.0f, t.mean() / c.mean());
+
+        if (sampler->next1D() < a) {
+            currentState.copySamples(tentativeState);
+            currentContribution = tentativeContribution;
+        }
+
+        auto curr_sample = currentState.getPixelSample();
+
+        Point2f curr_pixel = {
+            curr_sample.x() * outputSize.x(),
+            curr_sample.y() * outputSize.y(),
+        };
+
+        histogram.put(curr_pixel, 1);
+
+        tentativeState.copySamples(currentState);
+    }
+}
+\end{lstlisting}
+
+We iterate \code{m\_chainlength} times. We first calculate the \code{tentativeContribution}. We commented parts of it out to produce the different configurations in Figure \ref{fig:8-3}. Then (taken from the pseudocode in the slides) we compute \code{a} to determine whether we should use the tentative sample as our current one. We then sample the pixel and update the histogram. Finally we copy the current state into the tentative state.
+
+\item % c)
+
+Our results are collected in Figure \ref{fig:8-3}.
+
+\begin{figure}[htbp]
+    \[
+    \begin{array}{ccccc}
+    & \text{$s = 1/64$} & \text{$s = 1/32$} & \text{$s = 1/16$} & \text{$s = 1/2$} \\[5pt]
+    \rotatebox{90}{\text{\ \ \ \ only new chain}} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_new_chain_64.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_new_chain_32.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_new_chain_16.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_new_chain_2.png} \\[5pt]
+    \rotatebox{90}{\text{\ \ \ \ \ \ \ \ only box}} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_perturb_64.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_perturb_32.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_perturb_16.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_perturb_2.png} \\[5pt]
+    \rotatebox{90}{\text{\ \ 10\% of new chain}} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_random_64.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_random_32.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_random_16.png} &
+    \includegraphics[width=0.21\textwidth]{pictures/empty_scene_random_2.png}
+    \end{array}
+    \]
+    \caption{Renderings of the test pattern using different configurations. Always producing a new new chain leads to $s$ having no effect on the image quality, and the images are quite noisy. For the other two configurations, lower values of $s$ have their noise reduced quite considerably. However with low $s$ values some of the blobs disappear for the box pertubations. When using a random variable to produce a new chain 10\% of the time, the blobs are always visible. The best configuration is thus the random value in addition to a low $s$ value.}
+    \label{fig:8-3}
+\end{figure}
+
+\end{enumerate}

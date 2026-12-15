@@ -1,1 +1,163 @@
-TODO
+\begin{enumerate}
+
+\item % a)
+
+Below is our smooth pertubation implementation:
+
+\begin{lstlisting}
+/// Perturb the sample value using a smooth mutation
+void PSSMLT::smoothPerturbation(Sampler *sampler, float &value) {
+    const float v = value;
+    const float s1 = 1.0 / 1024.0;
+    const float s2 = 1.0 / 64.0;
+
+    const float xi1 = sampler->next1D();
+    const float xi2 = sampler->next1D();
+    
+    const float dv = s2 * std::exp(-std::log(s2 / s1) * xi1);
+
+    float v_;
+    if (xi2 < 0.5f){
+        v_ = v + dv;
+    }
+    else {
+        v_ = v - dv;
+    }
+
+    if (v_ < 0.0f) {
+        v_ += 1.0f;
+    }
+
+    if (v_ >= 1.0f) {
+        v_ -= 1.0f;
+    }
+
+    value = v_;
+}
+\end{lstlisting}
+
+We copy \code{value} into \code{v}, declare \code{s1} and \code{s2} and compute two random variables \code{xi1} and \code{xi1}. We then compute $\Delta v$ which we store in \code{dv}. Then, depending on \code{xi2}, we either add $\Delta v$ to $v$ or subtract it to get $v'$ stored in \code{v\_}. Finally we modulo it back into $[0,1)$ range and return it via \code{value}.
+
+In \code{PSSMLT::processMarkovChain} we then replaced the box pertubation with the new smooth pertubation:
+
+\begin{lstlisting}
+if (sampler->next1D() < m_newChain) {
+    tentativeContribution = newChain(scene, integrator, tentativeState);
+} else {
+    //tentativeContribution = perturbChainBox(scene, integrator, tentativeState);
+    tentativeContribution = perturbChainSmooth(scene, integrator, tentativeState);
+}
+\end{lstlisting}
+
+\item % b)
+
+We now need to sample the current and tentative sample, so we add another sample to our code:
+
+\begin{lstlisting}
+auto tent_sample = currentState.getPixelSample();
+auto curr_sample = currentState.getPixelSample();
+
+Point2f tent_pixel = {
+    tent_sample.x() * outputSize.x(),
+    tent_sample.y() * outputSize.y(),
+};
+Point2f curr_pixel = {
+    curr_sample.x() * outputSize.x(),
+    curr_sample.y() * outputSize.y(),
+};
+\end{lstlisting}
+
+And we replace the simple histogram count with the computed acceptance ratio:
+
+\begin{lstlisting}
+//histogram.put(curr_pixel, 1);
+histogram.put(tent_pixel, a);
+histogram.put(curr_pixel, (1.0f - a));
+\end{lstlisting}
+
+\item % c)
+
+To support RGB colors, we multiply the acceptance ratio by the sampled value:
+
+\begin{lstlisting}
+//histogram.put(curr_pixel, 1);
+if (t.mean() > 0.0f) {
+    histogram.put(tent_pixel, a * t / t.mean());
+}
+
+if (c.mean() > 0.0f) {
+    histogram.put(curr_pixel, (1.0f - a) * c / c.mean());
+}
+\end{lstlisting}
+
+The check against 0 is necessary, because pixels can be black with 0 mean. We would then divide by 0, resulting in NAN values in the histogram. 
+
+\item % d)
+
+Our final code for \code{PSSMLT::processMarkovChain} is below:
+
+\begin{lstlisting}
+/// Process the Markov Chain. Mutate for \param chainlength steps
+void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Sampler* sampler, HistogramImage &histogram) {
+    const Point2i outputSize = scene->getCamera()->getOutputSize();
+
+    /// Current and tentative MCMC states
+    ReplaySampler currentState(sampler), tentativeState(sampler);
+    Color3f currentContribution, tentativeContribution;
+
+    currentContribution = newChain(scene, integrator, currentState);
+
+    for (int i = 0; i < m_chainlength; ++i) {
+        if (sampler->next1D() < m_newChain) {
+            tentativeContribution = newChain(scene, integrator, tentativeState);
+        } else {
+            //tentativeContribution = perturbChainBox(scene, integrator, tentativeState);
+            tentativeContribution = perturbChainSmooth(scene, integrator, tentativeState);
+        }
+
+        auto c = currentContribution;
+        auto t = tentativeContribution;
+
+        const float a = std::min(1.0f, t.mean() / c.mean());
+
+        if (sampler->next1D() < a) {
+            currentState.copySamples(tentativeState);
+            currentContribution = tentativeContribution;
+        }
+
+        auto tent_sample = currentState.getPixelSample();
+        auto curr_sample = currentState.getPixelSample();
+
+        Point2f tent_pixel = {
+            tent_sample.x() * outputSize.x(),
+            tent_sample.y() * outputSize.y(),
+        };
+        Point2f curr_pixel = {
+            curr_sample.x() * outputSize.x(),
+            curr_sample.y() * outputSize.y(),
+        };
+
+        //histogram.put(curr_pixel, 1);
+        if (t.mean() > 0.0f) {
+            histogram.put(tent_pixel, a * t / t.mean());
+        }
+
+        if (c.mean() > 0.0f) {
+            histogram.put(curr_pixel, (1.0f - a) * c / c.mean());
+        }
+
+        tentativeState.copySamples(currentState);
+    }
+}
+\end{lstlisting}
+
+Our result is shown in Figure \ref{fig:8-4}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{pictures/empty_scene_improved.png}
+    \caption{Rendering of the test pattern using the improved code.}
+    \label{fig:8-4}
+\end{figure}
+
+\end{enumerate}

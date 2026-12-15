@@ -112,7 +112,7 @@ void PSSMLT::processMarkovChain(const Scene* scene, Integrator* integrator, Samp
 
 /// Compute the contribution of a given Markov Chain state
 Color3f PSSMLT::computeContribution(const Scene *scene, Integrator *integrator, ReplaySampler &state) const {
-    return testpattern(state.getPixelSample());
+    //return testpattern(state.getPixelSample());
     const Camera* camera = scene->getCamera();
     auto samplePosition = state.getPixelSample();
     const Point2i outputSize = camera->getOutputSize();
